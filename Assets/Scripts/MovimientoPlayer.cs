@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 public class MovimientoPlayer : MonoBehaviour
 {
     [SerializeField] private Animator animator;
+
     public float speed = 5f;
     public float speedWalk = 5f;
     public float speedRunning = 7.5f;
@@ -13,7 +14,7 @@ public class MovimientoPlayer : MonoBehaviour
     public Transform cameraPivot;
     public float minCameraAngle = -30f;
     public float maxCameraAngle = 60f;
-    public float jumpFuerza = 300;
+    public float jumpFuerza = 3f;
 
     private Vector2 movement;
     private Rigidbody rb;
@@ -21,15 +22,16 @@ public class MovimientoPlayer : MonoBehaviour
     private float cameraPitch;
 
     private bool tocandoSuelo = true;
+    private Trepador trepador;
 
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        trepador = GetComponent<Trepador>();
         animator = GetComponentInChildren<Animator>();
+
         if (animator == null)
-        {
             Debug.LogError("No se encontró ningún Animator");
-        }
 
         speed = speedWalk;
 
@@ -43,37 +45,36 @@ public class MovimientoPlayer : MonoBehaviour
     {
         movement = value.Get<Vector2>();
 
-        if (movement != Vector2.zero) 
-            animator.SetBool("Andando", true);
-        else
-            animator.SetBool("Andando", false);
-
+        if (animator != null)
+            animator.SetBool("Andando", movement != Vector2.zero);
     }
+
     public void OnJump(InputValue value)
     {
-        if (tocandoSuelo)
+        Debug.Log(tocandoSuelo);
+        Debug.Log("PEIO1");
+        if (value.isPressed && tocandoSuelo && !trepador.trepando)
         {
-            rb.AddForce(0,jumpFuerza,0);
+            Debug.Log("PEIO");
+
+            rb.AddForce(Vector3.up * jumpFuerza, ForceMode.Impulse);
             animator.SetTrigger("Salto");
             tocandoSuelo = false;
         }
     }
+
     public void OnRun(InputValue value)
     {
         if (value.isPressed)
         {
             speed = speedRunning;
-            Debug.Log("PEIO");
             animator.SetBool("Corriendo", true);
             animator.SetBool("Andando", false);
-
         }
         else
         {
             speed = speedWalk;
-            Debug.Log("PEIONt");
             animator.SetBool("Corriendo", false);
-
         }
     }
 
@@ -85,6 +86,7 @@ public class MovimientoPlayer : MonoBehaviour
 
         cameraYaw += mouseDelta.x * mouseSensitivity;
         cameraPitch -= mouseDelta.y * mouseSensitivity;
+
         cameraPitch = Mathf.Clamp(
             cameraPitch, minCameraAngle, maxCameraAngle
         );
@@ -99,6 +101,19 @@ public class MovimientoPlayer : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (trepador != null && trepador.trepando)
+        {
+            // Movimiento vertical lento al trepar
+            Vector3 velocity = rb.linearVelocity;
+            velocity.x = 0f;
+            velocity.z = 0f;
+            velocity.y = movement.y * trepador.velocidadTrepar;
+
+            rb.linearVelocity = velocity;
+            return;
+        }
+
+        // Movimiento normal
         Vector3 forward = Quaternion.Euler(0f, cameraYaw, 0f)
             * Vector3.forward;
         Vector3 right = Quaternion.Euler(0f, cameraYaw, 0f)
@@ -109,11 +124,11 @@ public class MovimientoPlayer : MonoBehaviour
 
         direction = Vector3.ClampMagnitude(direction, 1f);
 
-        Vector3 velocity = rb.linearVelocity;
-        velocity.x = direction.x * speed;
-        velocity.z = direction.z * speed;
-        rb.linearVelocity = velocity;
+        Vector3 normalVelocity = rb.linearVelocity;
+        normalVelocity.x = direction.x * speed;
+        normalVelocity.z = direction.z * speed;
 
+        rb.linearVelocity = normalVelocity;
 
         if (direction.sqrMagnitude > 0.01f)
         {
@@ -127,21 +142,11 @@ public class MovimientoPlayer : MonoBehaviour
                 )
             );
         }
-
-    }
-
-    void OnApplicationFocus(bool hasFocus)
-    {
-        Cursor.lockState = hasFocus
-            ? CursorLockMode.Locked
-            : CursorLockMode.None;
-
-        Cursor.visible = !hasFocus;
     }
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (collision.gameObject.CompareTag("Suelo"))
+        if (collision.gameObject.CompareTag("Suelo") || collision.gameObject.CompareTag("Trepable"))
         {
             tocandoSuelo = true;
             animator.SetTrigger("TocarSuelo");
@@ -154,5 +159,14 @@ public class MovimientoPlayer : MonoBehaviour
         {
             tocandoSuelo = false;
         }
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        Cursor.lockState = hasFocus
+            ? CursorLockMode.Locked
+            : CursorLockMode.None;
+
+        Cursor.visible = !hasFocus;
     }
 }
