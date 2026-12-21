@@ -20,6 +20,8 @@ public class MovimientoPlayer : MonoBehaviour
     private float cameraYaw;
     private float cameraPitch;
 
+    private bool tocandoSuelo = true;
+
     void Start()
     {
         rb = GetComponent<Rigidbody>();
@@ -41,7 +43,7 @@ public class MovimientoPlayer : MonoBehaviour
     {
         movement = value.Get<Vector2>();
 
-        if (movement != null) 
+        if (movement != Vector2.zero) 
             animator.SetBool("Andando", true);
         else
             animator.SetBool("Andando", false);
@@ -49,8 +51,12 @@ public class MovimientoPlayer : MonoBehaviour
     }
     public void OnJump(InputValue value)
     {
-        rb.AddForce(0,jumpFuerza,0);
-        animator.SetTrigger("Salto");
+        if (tocandoSuelo)
+        {
+            rb.AddForce(0,jumpFuerza,0);
+            animator.SetTrigger("Salto");
+            tocandoSuelo = false;
+        }
     }
     public void OnRun(InputValue value)
     {
@@ -131,5 +137,22 @@ public class MovimientoPlayer : MonoBehaviour
             : CursorLockMode.None;
 
         Cursor.visible = !hasFocus;
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (collision.gameObject.CompareTag("Suelo"))
+        {
+            tocandoSuelo = true;
+            animator.SetTrigger("TocarSuelo");
+        }
+    }
+
+    private void OnCollisionExit(Collision collision)
+    {
+        if (collision.gameObject.CompareTag("Suelo"))
+        {
+            tocandoSuelo = false;
+        }
     }
 }
