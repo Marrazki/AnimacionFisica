@@ -47,6 +47,11 @@ public class MovimientoPlayer : MonoBehaviour
 
         if (animator != null)
             animator.SetBool("Andando", movement != Vector2.zero);
+
+        movement = value.Get<Vector2>();
+
+        if (trepador != null)
+            trepador.RecibirMovimiento(movement);
     }
 
     public void OnJump(InputValue value)
@@ -99,17 +104,13 @@ public class MovimientoPlayer : MonoBehaviour
         }
     }
 
+
     void FixedUpdate()
     {
         if (trepador != null && trepador.trepando)
         {
-            // Movimiento vertical lento al trepar
-            Vector3 velocity = rb.linearVelocity;
-            velocity.x = 0f;
-            velocity.z = 0f;
-            velocity.y = movement.y * trepador.velocidadTrepar;
-
-            rb.linearVelocity = velocity;
+            // Movimiento controlado por Trepador
+            trepador.MoverAlTrepar(movement);
             return;
         }
 
@@ -143,6 +144,7 @@ public class MovimientoPlayer : MonoBehaviour
             );
         }
     }
+
 
     private void OnCollisionEnter(Collision collision)
     {
