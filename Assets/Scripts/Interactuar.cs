@@ -1,5 +1,5 @@
+
 using UnityEngine;
-using UnityEngine.Rendering;
 
 public class Interactuar : MonoBehaviour
 {
@@ -8,69 +8,123 @@ public class Interactuar : MonoBehaviour
     public Animator animator;
     public GameObject mano;
     public bool objetoCogido = false;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
     void Start()
     {
-        
     }
 
-    // Update is called once per frame
     void Update()
     {
-        
     }
+
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Interactuable"))
+        if (other.CompareTag("Interactuable") && !objetoCogido)
         {
             Debug.Log("Objeto interactuable detectado");
             objetoDetectado = true;
             objetoInteractuable = other.gameObject;
         }
     }
+
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Interactuable"))
+        if (other.gameObject == objetoInteractuable && !objetoCogido)
         {
             Debug.Log("Objeto interactuable perdido");
             objetoDetectado = false;
+            objetoInteractuable = null;
         }
     }
-    public void OnInteractuar()
-    { 
-        if (objetoDetectado)
-        {
-            Debug.Log("Interacción con el objeto");
-            objetoDetectado = false;
-            // Aquí puedes agregar la lógica para interactuar con el objeto
-            objetoInteractuable.GetComponent<Rigidbody>().isKinematic = true; // Desactiva la física del objeto
-            objetoInteractuable.GetComponent<Collider>().enabled = false; // Desactiva el collider del objeto
-            objetoInteractuable.GetComponent<SphereCollider>().enabled = false; // Desactiva el collider del objeto
 
-            objetoInteractuable.transform.position = mano.transform.position; // Mueve el objeto frente al jugador
-            objetoInteractuable.transform.SetParent(mano.transform); // Hace que el objeto sea hijo del jugador
-            objetoCogido = true;
+    public void OnInteractuar()
+    {
+        if (objetoDetectado && !objetoCogido)
+        {
+            if (animator == null)
+            {
+                Debug.LogError("Falta asignar el Animator");
+                return;
+            }
+
+            Debug.Log("Iniciando animacion de recogida");
+            objetoDetectado = false;
             animator.SetTrigger("Coger");
-            animator.SetBool("ObjetoCogido", true);
         }
         else if (objetoInteractuable != null && objetoCogido)
         {
             Debug.Log("Soltar objeto");
+
             objetoCogido = false;
-            // Aquí puedes agregar la lógica para soltar el objeto
-            objetoInteractuable.GetComponent<Rigidbody>().isKinematic = false; // Activa la física del objeto
-            objetoInteractuable.GetComponent<Collider>().enabled = true; // Activa el collider del objeto
-            objetoInteractuable.GetComponent<SphereCollider>().enabled = true; // Activa el collider del objeto
-            objetoInteractuable.transform.SetParent(null); // Hace que el objeto deje de ser hijo del jugador
-            animator.SetBool("ObjetoCogido", false);
+
+            Rigidbody rb = objetoInteractuable.GetComponent<Rigidbody>();
+
+            if (rb != null)
+            {
+                rb.isKinematic = false;
+            }
+
+            foreach (Collider col in objetoInteractuable.GetComponentsInChildren<Collider>())
+            {
+                col.enabled = true;
+            }
+
+            objetoInteractuable.transform.SetParent(null);
+
+            if (animator != null)
+            {
+                animator.SetBool("ObjetoCogido", false);
+            }
         }
     }
-    public void OnText()
-    { 
-        Debug.Log("Text");
-        if (objetoCogido)
+
+    public void RecogerTabletEnMano()
+    {
+        if (objetoInteractuable == null || objetoCogido)
         {
-            Debug.Log("Textiando");
+            Debug.LogWarning("No hay tablet disponible para recoger");
+            return;
+        }
+
+        if (mano == null)
+        {
+            Debug.LogError("Falta asignar Mano en el Inspector");
+            return;
+        }
+
+        Debug.Log("Evento de recogida ejecutado");
+
+        Rigidbody rb = objetoInteractuable.GetComponent<Rigidbody>();
+
+        if (rb != null)
+        {
+            rb.isKinematic = true;
+        }
+
+        foreach (Collider col in objetoInteractuable.GetComponentsInChildren<Collider>())
+        {
+            col.enabled = false;
+        }
+
+        objetoInteractuable.transform.SetParent(mano.transform);
+        objetoInteractuable.transform.localPosition = Vector3.zero;
+        objetoInteractuable.transform.localRotation = Quaternion.identity;
+
+        objetoCogido = true;
+
+        if (animator != null)
+        {
+            animator.SetBool("ObjetoCogido", true);
+        }
+    }
+
+    public void OnText()
+    {
+        Debug.Log("Text");
+
+        if (objetoCogido && animator != null)
+        {
+            Debug.Log("Consultando tablet");
             animator.SetTrigger("Text");
         }
     }

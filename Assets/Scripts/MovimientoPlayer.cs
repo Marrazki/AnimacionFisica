@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 public class MovimientoPlayer : MonoBehaviour
 {
     [SerializeField] private Animator animator;
+    [SerializeField] private TabletRigController tabletRigController;
 
     public float speed = 5f;
     public float speedWalk = 5f;
@@ -26,6 +27,9 @@ public class MovimientoPlayer : MonoBehaviour
 
     void Start()
     {
+        if (tabletRigController == null)
+            tabletRigController = GetComponent<TabletRigController>();
+
         rb = GetComponent<Rigidbody>();
         trepador = GetComponent<Trepador>();
         animator = GetComponentInChildren<Animator>();
@@ -44,6 +48,9 @@ public class MovimientoPlayer : MonoBehaviour
     public void OnMovimiento(InputValue value)
     {
         movement = value.Get<Vector2>();
+
+        if (tabletRigController != null)
+            tabletRigController.SetMoviendose(movement != Vector2.zero);
 
         if (animator != null)
             animator.SetBool("Andando", movement != Vector2.zero);
